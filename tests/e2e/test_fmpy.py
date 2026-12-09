@@ -51,7 +51,7 @@ def test_model_description_identity(fmu: Path) -> None:
     description = fmpy.read_model_description(str(fmu))
 
     assert description.modelName == "scenario"
-    assert description.modelIdentifier == "scenario"
+    assert description.coSimulation.modelIdentifier == "scenario"
     assert [variable.name for variable in description.modelVariables] == [
         PARAMETER_NAME,
         *SCENARIO.names,

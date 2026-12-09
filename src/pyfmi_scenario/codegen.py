@@ -5,7 +5,7 @@ The FMI entry points, headers, and value-reference enum are owned by
 the generated model stub with the repository's scenario hook, and adds the two
 artifacts the runtime needs beyond the generic component layout:
 
-- ``<stem>_scenario_data.h``, the output-name to value-reference table;
+- ``<stem>_data.h``, the output-name to value-reference table;
 - ``CMakeLists.txt``, which builds ``scenario.so`` from the generated runtime
   and the scenario model.
 
@@ -36,7 +36,7 @@ from pyfmi_interfaces.core import (
 )
 
 from .grammar import Scenario
-from .model import build_reduction
+from .model import MODEL_IDENTIFIER, build_reduction
 
 #: Prefix the generated C symbols and file names are built from.
 PREFIX = "scenario"
@@ -65,26 +65,23 @@ class ScenarioSources:
 
 
 def _component(reduction: Reduction) -> Component:
-    components = list(reduction.components)
-    if len(components) != 1:
-        raise ValueError(
-            "the scenario generator expects exactly one exported component, "
-            f"got {len(components)}"
-        )
-    return components[0]
+    return reduction.component
 
 
 def scenario_stem(reduction: Reduction) -> str:
-    """The generated stem, ``scenario`` for the direct scenario FMU."""
+    """The generated ``<prefix>_<component>`` stem.
+
+    The FMU's ``modelIdentifier`` is still ``scenario``; the shared library is
+    named after it separately, because the interfaces generator no longer
+    collapses a component that shares its package name.
+    """
     component = _component(reduction)
-    return header_stem(
-        PREFIX, component.name, direct=reduction.identity.direct
-    )
+    return header_stem(PREFIX, component.name)
 
 
 def data_header_name(stem: str) -> str:
     """File name of the output binding table."""
-    return f"{stem}_scenario_data.h"
+    return f"{stem}_data.h"
 
 
 def _c_string(text: str) -> str:
@@ -164,32 +161,32 @@ def data_header_text(reduction: Reduction) -> str:
     return "\n".join(lines)
 
 
-def cmake_text(stem: str) -> str:
+def cmake_text(stem: str, model_identifier: str) -> str:
     """Text of the build-directory ``CMakeLists.txt``.
 
-    The shared library is named exactly the modelIdentifier: ``PREFIX ""``
-    removes the platform ``lib`` prefix, so the archive entry is
-    ``binaries/linux64/<stem>.so``.
+    The generated sources use ``stem``, but the shared library is named exactly
+    the modelIdentifier: ``PREFIX ""`` removes the platform ``lib`` prefix, so
+    the archive entry is ``binaries/linux64/<modelIdentifier>.so``.
     """
     return "\n".join(
         [
             "cmake_minimum_required(VERSION 3.16)",
             "project(scenario_runtime LANGUAGES CXX)",
             "",
-            f"add_library({stem} SHARED",
+            f"add_library({model_identifier} SHARED",
             f'  "${{CMAKE_CURRENT_SOURCE_DIR}}/{stem}_fmi.cpp"',
             f'  "${{CMAKE_CURRENT_SOURCE_DIR}}/{stem}_model.cpp"',
             ")",
             "",
-            f"set_target_properties({stem} PROPERTIES",
+            f"set_target_properties({model_identifier} PROPERTIES",
             "  CXX_STANDARD 17",
             "  CXX_STANDARD_REQUIRED ON",
             "  CXX_EXTENSIONS OFF",
             '  PREFIX ""',
-            f'  OUTPUT_NAME "{stem}"',
+            f'  OUTPUT_NAME "{model_identifier}"',
             ")",
             "",
-            f"target_include_directories({stem} PRIVATE",
+            f"target_include_directories({model_identifier} PRIVATE",
             '  "${CMAKE_CURRENT_SOURCE_DIR}"',
             '  "${CMAKE_CURRENT_SOURCE_DIR}/fmi2"',
             ")",
@@ -238,7 +235,9 @@ def generate_scenario_sources(
     data_path.write_text(data_header_text(reduction), encoding="utf-8")
 
     cmake_path = directory / "CMakeLists.txt"
-    cmake_path.write_text(cmake_text(stem), encoding="utf-8")
+    cmake_path.write_text(
+        cmake_text(stem, MODEL_IDENTIFIER), encoding="utf-8"
+    )
 
     missing = [
         path

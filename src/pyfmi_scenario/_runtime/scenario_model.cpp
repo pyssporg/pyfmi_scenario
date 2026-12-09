@@ -3,7 +3,8 @@
  *
  * This file is copied over the generated scenario_model.cpp by
  * pyfmi_scenario.codegen. It implements the five hooks declared in
- * scenario_hooks.h against the generated scenario_Instance and vr_map.
+ * scenario_scenario_hooks.h against the generated scenario_scenario_Instance
+ * and vr_map.
  *
  * The runtime contract is one String parameter, scenario_input, holding the
  * scenario grammar documented in docs/scenario-format.md. The grammar is
@@ -14,7 +15,7 @@
  * but unsupported, exactly as in the Python reference evaluator.
  */
 
-#include "scenario_hooks.h"
+#include "scenario_scenario_hooks.h"
 
 #include <cctype>
 #include <cerrno>
@@ -252,14 +253,14 @@ bool parse_scenario(const std::string& text, State& state, std::string& error) {
 }
 
 bool matches_declared_outputs(const State& state, std::string& error) {
-  if (state.series.size() != scenario_output_count) {
+  if (state.series.size() != scenario_scenario_output_count) {
     error = "scenario defines " + std::to_string(state.series.size()) +
             " series but the FMU exposes " +
-            std::to_string(scenario_output_count) + " outputs";
+            std::to_string(scenario_scenario_output_count) + " outputs";
     return false;
   }
-  for (std::size_t index = 0; index < scenario_output_count; ++index) {
-    const char* name = scenario_outputs[index].name;
+  for (std::size_t index = 0; index < scenario_scenario_output_count; ++index) {
+    const char* name = scenario_scenario_outputs[index].name;
     bool found = false;
     for (const Series& series : state.series) {
       if (series.name == name) {
@@ -328,15 +329,15 @@ double evaluate(const Series& series, double time) {
   return left.value + fraction * (right.value - left.value);
 }
 
-fmi2Status apply(scenario_Instance* instance, const State& state, double time) {
-  for (std::size_t index = 0; index < scenario_output_count; ++index) {
-    const scenario_OutputBinding& binding = scenario_outputs[index];
+fmi2Status apply(scenario_scenario_Instance* instance, const State& state, double time) {
+  for (std::size_t index = 0; index < scenario_scenario_output_count; ++index) {
+    const scenario_scenario_OutputBinding& binding = scenario_scenario_outputs[index];
     const Series* series = find_series(state, binding.name);
     if (series == nullptr) {
       report(std::string("missing parsed series '") + binding.name + "'");
       return fmi2Error;
     }
-    if (binding.vr >= scenario_VrCount) {
+    if (binding.vr >= scenario_scenario_VrCount) {
       report("declared output value reference is out of range");
       return fmi2Error;
     }
@@ -352,7 +353,7 @@ fmi2Status apply(scenario_Instance* instance, const State& state, double time) {
   return fmi2OK;
 }
 
-void free_state(scenario_Instance* instance) {
+void free_state(scenario_scenario_Instance* instance) {
   if (instance == nullptr) {
     return;
   }
@@ -360,13 +361,13 @@ void free_state(scenario_Instance* instance) {
   instance->user_data = nullptr;
 }
 
-State* state_of(scenario_Instance* instance) {
+State* state_of(scenario_scenario_Instance* instance) {
   return static_cast<State*>(instance->user_data);
 }
 
 }  // namespace
 
-fmi2Status scenario_model_initialize(scenario_Instance* instance) {
+fmi2Status scenario_scenario_model_initialize(scenario_scenario_Instance* instance) {
   if (instance == nullptr) {
     report("initialize: null instance");
     return fmi2Error;
@@ -411,8 +412,8 @@ fmi2Status scenario_model_initialize(scenario_Instance* instance) {
   }
 }
 
-fmi2Status scenario_model_do_step(
-    scenario_Instance* instance, fmi2Real current_communication_point,
+fmi2Status scenario_scenario_model_do_step(
+    scenario_scenario_Instance* instance, fmi2Real current_communication_point,
     fmi2Real communication_step_size) {
   if (instance == nullptr) {
     report("do_step: null instance");
@@ -435,7 +436,7 @@ fmi2Status scenario_model_do_step(
   }
 }
 
-fmi2Status scenario_model_terminate(scenario_Instance* instance) {
+fmi2Status scenario_scenario_model_terminate(scenario_scenario_Instance* instance) {
   if (instance == nullptr) {
     report("terminate: null instance");
     return fmi2Error;
@@ -443,7 +444,7 @@ fmi2Status scenario_model_terminate(scenario_Instance* instance) {
   return fmi2OK;
 }
 
-fmi2Status scenario_model_reset(scenario_Instance* instance) {
+fmi2Status scenario_scenario_model_reset(scenario_scenario_Instance* instance) {
   if (instance == nullptr) {
     report("reset: null instance");
     return fmi2Error;
@@ -453,7 +454,7 @@ fmi2Status scenario_model_reset(scenario_Instance* instance) {
   return fmi2OK;
 }
 
-fmi2Status scenario_model_free(scenario_Instance* instance) {
+fmi2Status scenario_scenario_model_free(scenario_scenario_Instance* instance) {
   if (instance == nullptr) {
     report("free: null instance");
     return fmi2Error;

@@ -139,7 +139,7 @@ def build_scenario(
         "cmake build",
     )
 
-    binary = _library_path(directory / "build", sources.stem)
+    binary = _library_path(directory / "build", MODEL_IDENTIFIER)
     return ScenarioBuild(
         directory=directory,
         sources=sources,
