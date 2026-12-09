@@ -22,7 +22,7 @@ from pyfmi_interfaces import (
     Reduction,
     Variable,
 )
-from pyfmi_interfaces.core import Field, PortGroup
+from pyfmi_interfaces.core import Field, PortGroup, resolve
 
 from . import __version__
 from .grammar import Scenario, serialize_scenario
@@ -41,47 +41,63 @@ DEFAULT_EXPERIMENT = Experiment(
 )
 
 
+def _build_component(
+    scenario: Scenario,
+    *,
+    parameter_start: str | None,
+) -> Component:
+    """The resolved component built only through the canonical builders.
+
+    ``with_parameter`` and ``with_port`` derive the variables from the fields
+    (including each output's ``<port>.value`` member); ``resolve`` assigns the
+    value references and indices in declaration order.
+    """
+    start = (
+        serialize_scenario(scenario)
+        if parameter_start is None
+        else parameter_start
+    )
+    component = Component(
+        name=MODEL_IDENTIFIER,
+        doc=None,
+        parameters=(),
+        ports=(),
+        variables=(),
+        attributes=(),
+    ).with_parameter(
+        Field(PARAMETER_NAME, "String"),
+        start=start,
+        start_text=start,
+        variability="tunable",
+    )
+    for series in scenario.series:
+        component = component.with_port(
+            PortGroup(
+                name=series.name,
+                definition="ScenarioOutput",
+                direction="out",
+                causality="output",
+                fields=(Field("value", "Real"),),
+                doc=None,
+            )
+        )
+    reduction = Reduction(
+        component=component,
+        identity=ExportIdentity(model_name=MODEL_NAME),
+        package="",
+    )
+    return resolve(reduction).component
+
+
 def build_variables(
     scenario: Scenario,
     *,
     parameter_start: str | None = None,
 ) -> tuple[Variable, ...]:
     """The parameter and output variables in declaration order."""
-    start = (
-        serialize_scenario(scenario)
-        if parameter_start is None
-        else parameter_start
-    )
-    variables = [
-        Variable(
-            name=PARAMETER_NAME,
-            type_name="String",
-            causality="parameter",
-            variability="tunable",
-            value_reference=0,
-            index=1,
-            description=None,
-            member=PARAMETER_NAME,
-            start=start,
-            start_text=start,
-        )
-    ]
-    for value_reference, series in enumerate(scenario.series, start=1):
-        variables.append(
-            Variable(
-                name=series.name,
-                type_name="Real",
-                causality="output",
-                variability=None,
-                value_reference=value_reference,
-                index=value_reference + 1,
-                description=None,
-                # The C header stores an output inside its payload struct, so
-                # the value reference points at ``<port>.value``.
-                member=f"{series.name}.value",
-            )
-        )
-    return tuple(variables)
+    return _build_component(
+        scenario, parameter_start=parameter_start
+    ).variables
 
 
 def build_ports(scenario: Scenario) -> tuple[PortGroup, ...]:
@@ -91,17 +107,7 @@ def build_ports(scenario: Scenario) -> tuple[PortGroup, ...]:
     each output value reference to ``&instance-><port>.value``. The port
     definition is shared because every scenario output is a single Real.
     """
-    return tuple(
-        PortGroup(
-            name=series.name,
-            definition="ScenarioOutput",
-            direction="out",
-            causality="output",
-            fields=(Field("value", "Real"),),
-            doc=None,
-        )
-        for series in scenario.series
-    )
+    return _build_component(scenario, parameter_start=None).ports
 
 
 def build_component(scenario: Scenario) -> Component:
@@ -113,20 +119,14 @@ def build_component(scenario: Scenario) -> Component:
     ``modelDescription.xml`` by :mod:`pyfmi_scenario.model_description`; the
     FMI importer sets the parameter before initialization.
     """
+    component = _build_component(scenario, parameter_start=None)
     storage = tuple(
         replace(variable, start=None, start_text=None)
         if variable.causality == "parameter"
         else variable
-        for variable in build_variables(scenario)
+        for variable in component.variables
     )
-    return Component(
-        name=MODEL_IDENTIFIER,
-        doc=None,
-        parameters=(Field(PARAMETER_NAME, "String"),),
-        ports=build_ports(scenario),
-        variables=storage,
-        attributes=(),
-    )
+    return replace(component, variables=storage)
 
 
 def build_reduction(
