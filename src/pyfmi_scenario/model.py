@@ -136,16 +136,14 @@ def build_reduction(
 ) -> Reduction:
     """The complete generator input for one scenario."""
     return Reduction(
-        components=(build_component(scenario),),
+        component=build_component(scenario),
         identity=ExportIdentity(
-            system=MODEL_NAME,
-            direct=True,
+            model_name=MODEL_NAME,
             guid=guid,
         ),
         package="",
         experiment=DEFAULT_EXPERIMENT,
-        root=None,
-        attributes=(),
+        generation_tool=GENERATION_TOOL,
     )
 
 

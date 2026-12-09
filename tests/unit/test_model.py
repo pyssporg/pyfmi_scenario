@@ -4,6 +4,7 @@ from pyfmi_scenario.grammar import parse_scenario, serialize_scenario
 from pyfmi_scenario.model import (
     DEFAULT_EXPERIMENT,
     DEFAULT_GUID,
+    GENERATION_TOOL,
     MODEL_IDENTIFIER,
     MODEL_NAME,
     PARAMETER_NAME,
@@ -21,14 +22,12 @@ SCENARIO = parse_scenario(
 def test_reduction_identity_is_the_scenario_direct_fmu():
     reduction = build_reduction(SCENARIO)
 
-    assert reduction.components == (build_component(SCENARIO),)
-    assert reduction.identity.system == MODEL_NAME
-    assert reduction.identity.direct is True
+    assert reduction.component == build_component(SCENARIO)
+    assert reduction.identity.model_name == MODEL_NAME
     assert reduction.identity.guid == DEFAULT_GUID
-    assert reduction.identity.model_name(MODEL_IDENTIFIER) == MODEL_NAME
     assert reduction.package == ""
-    assert reduction.root is None
     assert reduction.experiment == DEFAULT_EXPERIMENT
+    assert reduction.generation_tool == GENERATION_TOOL
 
 
 def test_custom_guid_is_kept_verbatim():

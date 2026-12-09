@@ -8,6 +8,14 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed (breaking)
+
+- Align the `pyfmi_interfaces` reduction with its one-component API: a single
+  `component`, `ExportIdentity(model_name, guid)`, and `generation_tool` on the
+  reduction. The generated C stem is now `scenario_scenario`; the shared
+  library keeps the fixed `scenario` modelIdentifier, and the output binding
+  header is `<stem>_data.h`.
+
 ## [0.2.0] - 2026-11-24
 
 ### Changed (breaking)

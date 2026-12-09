@@ -32,7 +32,7 @@ def _tree(root: Path) -> dict[str, bytes]:
 def test_generated_files_exist(tmp_path: Path) -> None:
     sources = generate_scenario_sources(SCENARIO, tmp_path)
 
-    assert sources.stem == "scenario"
+    assert sources.stem == "scenario_scenario"
     assert sources.runtime.is_file()
     assert sources.hooks.is_file()
     assert sources.model.is_file()
@@ -41,7 +41,7 @@ def test_generated_files_exist(tmp_path: Path) -> None:
     assert sources.fmi2_directory.is_dir()
     assert {path.name for path in sources.headers} == {
         "scenario_InterfaceCommon.h",
-        "scenario.h",
+        "scenario_scenario.h",
     }
 
 
@@ -59,8 +59,11 @@ def test_data_table_matches_the_reduction(tmp_path: Path) -> None:
 
     for name, _value_reference, member in bindings:
         assert f'{{"{name}", {member}}}' in text
-        assert member.startswith("SCENARIO_VR_")
-    assert f"enum {{ scenario_output_count = {len(bindings)} }};" in text
+        assert member.startswith("SCENARIO_SCENARIO_VR_")
+    assert (
+        f"enum {{ scenario_scenario_output_count = {len(bindings)} }};"
+        in text
+    )
 
 
 def test_regeneration_is_byte_identical(tmp_path: Path) -> None:
@@ -71,4 +74,7 @@ def test_regeneration_is_byte_identical(tmp_path: Path) -> None:
 
 
 def test_data_header_name_uses_the_generated_stem() -> None:
-    assert data_header_name("scenario") == "scenario_scenario_data.h"
+    assert (
+        data_header_name("scenario_scenario")
+        == "scenario_scenario_data.h"
+    )
