@@ -1,6 +1,6 @@
 """Scenario grammar, reference evaluator, and FMI 2.0 interface model."""
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 from .grammar import (
     BadNumberError,
