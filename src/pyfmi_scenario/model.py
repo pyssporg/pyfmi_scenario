@@ -34,6 +34,14 @@ DEFAULT_GUID = "9524b75e-dc71-47cd-a02f-e22b95a3f76d"
 GENERATION_TOOL = "pyfmi-scenario"
 AUTHOR = "pyssporg"
 VERSION = __version__
+CAPABILITIES = (
+    ("canNotUseMemoryManagementFunctions", "true"),
+    ("canHandleVariableCommunicationStepSize", "true"),
+    ("canInterpolateInputs", "false"),
+    ("providesDirectionalDerivative", "false"),
+    ("needsExecutionTool", "false"),
+    ("canBeInstantiatedOnlyOncePerProcess", "false"),
+)
 DEFAULT_EXPERIMENT = Experiment(
     start_time=0.0,
     stop_time=10.0,
@@ -126,7 +134,12 @@ def build_component(scenario: Scenario) -> Component:
         else variable
         for variable in component.variables
     )
-    return replace(component, variables=storage)
+    return replace(
+        component,
+        variables=storage,
+        capabilities=CAPABILITIES,
+        initial_unknowns=(),
+    )
 
 
 def build_reduction(
@@ -144,6 +157,39 @@ def build_reduction(
         package="",
         experiment=DEFAULT_EXPERIMENT,
         generation_tool=GENERATION_TOOL,
+        author=AUTHOR,
+        version=VERSION,
+        number_of_event_indicators=0,
+    )
+
+
+def build_document_reduction(
+    scenario: Scenario,
+    *,
+    guid: str = DEFAULT_GUID,
+) -> Reduction:
+    """The reduction for the FMI document, retaining the parameter start text.
+
+    The XML writer emits a variable's ``start_text``;
+    :func:`build_component` strips it for the C code generator. The document
+    reduction keeps the codegen metadata but swaps the canonical
+    :func:`build_variables` back in, so the parameter start reaches the XML.
+    """
+    return Reduction(
+        component=replace(
+            build_component(scenario),
+            variables=build_variables(scenario),
+        ),
+        identity=ExportIdentity(
+            model_name=MODEL_NAME,
+            guid=guid,
+        ),
+        package="",
+        experiment=DEFAULT_EXPERIMENT,
+        generation_tool=GENERATION_TOOL,
+        author=AUTHOR,
+        version=VERSION,
+        number_of_event_indicators=0,
     )
 
 
@@ -157,6 +203,7 @@ __all__ = [
     "PARAMETER_NAME",
     "VERSION",
     "build_component",
+    "build_document_reduction",
     "build_ports",
     "build_reduction",
     "build_variables",
